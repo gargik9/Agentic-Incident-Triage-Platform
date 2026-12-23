@@ -35,6 +35,8 @@ services:
       AWS_REGION: us-east-2
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local
+      # CORS: browser origin the dashboard's dev server runs on.
+      DASHBOARD_ORIGIN: http://localhost:5173
     ports:
       - "8080:8080"
     depends_on:
@@ -66,6 +68,21 @@ services:
     depends_on:
       - alert-service
       - elasticmq
+
+  dashboard:
+    build: ./dashboard
+    environment:
+      # Browser-reachable URL for alert-service; the dashboard runs in the
+      # host browser, not inside the Docker network, so it can't use
+      # http://alert-service:8080.
+      VITE_ALERT_SERVICE_URL: ${ALERT_SERVICE_BROWSER_URL:-http://localhost:8080}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./dashboard:/app
+      - /app/node_modules
+    depends_on:
+      - alert-service
 
 volumes:
   pgdata:

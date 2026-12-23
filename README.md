@@ -24,7 +24,7 @@ CloudWatch alarm ──POST /api/alerts──> alert-service (Spring Boot) ─�
 |---|---|---|
 | `alert-service` | Spring Boot, PostgreSQL, SQS producer | built |
 | `agent-service` | FastAPI, LangGraph, Claude (Amazon Bedrock), SQS consumer | built |
-| `dashboard` | React | planned |
+| `dashboard` | React + Vite (dev server) | built |
 | `demo-app` (failure target) | TBD | planned |
 | AWS deploy | ECS Fargate, RDS, SQS, CloudWatch | planned |
 
@@ -40,6 +40,7 @@ docker compose up --build
 |---|---|
 | http://localhost:8080 | alert-service |
 | http://localhost:8000/docs | agent-service API |
+| http://localhost:5173 | dashboard |
 | http://localhost:9324 | ElasticMQ (local SQS); `python scripts/queues.py` shows queue counts |
 
 ```bash
@@ -119,6 +120,25 @@ Main settings (environment variables, see `agent-service/app/config.py`):
 | `SQS_QUEUE_URL` | empty | empty = no consumer |
 | `SLACK_WEBHOOK_URL` | empty | empty = log only |
 
+## dashboard
+
+| Route | Purpose |
+|---|---|
+| `/` | Incident list, newest first; filter by status, click a row for detail |
+| `/incidents/{id}` | Incident detail: full fields, root-cause summary, status actions |
+
+Polls alert-service directly from the browser every 4 seconds on both views, so an
+incident's status flips from `OPEN` to `TRIAGED` without a manual refresh once the
+agent finishes. This is also the exact path the Slack "Open in dashboard" link points
+at (`agent-service/app/slack.py`), so `DASHBOARD_URL` on agent-service and this
+service's own origin must agree — both default to `http://localhost:5173`.
+
+| Variable | Default | |
+|---|---|---|
+| `VITE_ALERT_SERVICE_URL` | `http://localhost:8080` | Where the browser reaches alert-service (not the Docker-internal hostname) |
+
+Requires CORS on alert-service (`DASHBOARD_ORIGIN`, default `http://localhost:5173`); see `alert-service/src/main/java/com/triage/alert/WebConfig.java`.
+
 ## Tests
 
 ```bash
@@ -133,7 +153,6 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest   # Win
 
 ## Next steps
 
-- `dashboard`: React incident list and detail view (needs CORS on alert-service)
 - `demo-app`: a service that can be made to fail on demand, emitting EMF metrics to `IncidentTriage/App`
 - AWS: ECS Fargate services, RDS Postgres, SQS + DLQ, CloudWatch alarm → SNS → alert-service, IAM task roles, Bedrock access
 - Transactional outbox in alert-service, so an SQS outage cannot drop an event
