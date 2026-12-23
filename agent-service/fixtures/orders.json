@@ -1,0 +1,41 @@
+{
+  "scenario": "A deploy shrank the DB connection pool; requests time out waiting for a connection.",
+  "deploys": [
+    {"minutesAgo": 22, "version": "orders:v2.3.1", "author": "ci-bot",
+     "description": "Lower Hikari maximumPoolSize 50 -> 10 to reduce RDS connection count; bump jackson"},
+    {"minutesAgo": 1800, "version": "orders:v2.3.0", "author": "ci-bot",
+     "description": "Add order history pagination"}
+  ],
+  "logs": [
+    {"minutesAgo": 1, "level": "ERROR", "message": "POST /api/orders 500 - HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=37)"},
+    {"minutesAgo": 2, "level": "ERROR", "message": "POST /api/orders 500 - org.springframework.dao.DataAccessResourceFailureException: Unable to acquire JDBC Connection"},
+    {"minutesAgo": 3, "level": "WARN", "message": "HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=31s)"},
+    {"minutesAgo": 4, "level": "ERROR", "message": "GET /api/orders/7731 500 - HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=41)"},
+    {"minutesAgo": 6, "level": "ERROR", "message": "POST /api/orders 500 - HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=29)"},
+    {"minutesAgo": 9, "level": "ERROR", "message": "POST /api/orders 500 - org.springframework.dao.DataAccessResourceFailureException: Unable to acquire JDBC Connection"},
+    {"minutesAgo": 12, "level": "ERROR", "message": "POST /api/orders 500 - HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=18)"},
+    {"minutesAgo": 16, "level": "WARN", "message": "HikariPool-1 - Pool stats (total=10, active=10, idle=0, waiting=9)"},
+    {"minutesAgo": 19, "level": "WARN", "message": "Slow request POST /api/orders took 8412ms"},
+    {"minutesAgo": 21, "level": "INFO", "message": "HikariPool-1 - Start completed. maximumPoolSize=10"},
+    {"minutesAgo": 21, "level": "INFO", "message": "Started OrdersApplication in 7.9 seconds (version v2.3.1)"},
+    {"minutesAgo": 35, "level": "INFO", "message": "POST /api/orders 201 in 84ms"},
+    {"minutesAgo": 50, "level": "INFO", "message": "POST /api/orders 201 in 79ms"}
+  ],
+  "metrics": {
+    "error_rate": {"unit": "Percent", "points": [
+      [60, 0.2], [55, 0.3], [50, 0.2], [45, 0.1], [40, 0.3], [35, 0.2], [30, 0.2], [25, 0.3],
+      [20, 1.8], [15, 4.9], [10, 9.6], [5, 12.4], [0, 13.1]]},
+    "latency_p99": {"unit": "Milliseconds", "points": [
+      [60, 180], [55, 175], [50, 190], [45, 182], [40, 178], [35, 185], [30, 181], [25, 188],
+      [20, 4200], [15, 21000], [10, 30050], [5, 30100], [0, 30080]]},
+    "request_count": {"unit": "Count", "points": [
+      [60, 1210], [55, 1190], [50, 1250], [45, 1230], [40, 1205], [35, 1260], [30, 1240], [25, 1222],
+      [20, 1215], [15, 1238], [10, 1201], [5, 1244], [0, 1229]]},
+    "db_connections": {"unit": "Count", "points": [
+      [60, 23], [55, 21], [50, 26], [45, 24], [40, 22], [35, 25], [30, 24], [25, 23],
+      [20, 10], [15, 10], [10, 10], [5, 10], [0, 10]]},
+    "cpu": {"unit": "Percent", "points": [
+      [60, 31], [55, 30], [50, 33], [45, 32], [40, 31], [35, 34], [30, 32], [25, 33],
+      [20, 18], [15, 14], [10, 12], [5, 12], [0, 11]]}
+  }
+}

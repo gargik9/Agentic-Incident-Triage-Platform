@@ -1,0 +1,29 @@
+{
+  "scenario": "An upstream dependency (fraud-check API) got slow. No recent deploy; the payments service itself is healthy.",
+  "deploys": [
+    {"minutesAgo": 4300, "version": "payments:v1.14.2", "author": "ci-bot",
+     "description": "Add idempotency keys to refund endpoint"}
+  ],
+  "logs": [
+    {"minutesAgo": 1, "level": "ERROR", "message": "POST /api/payments 502 - FraudCheckClient: Read timed out calling https://fraud-check.internal/v2/score after 5000ms"},
+    {"minutesAgo": 2, "level": "WARN", "message": "CircuitBreaker 'fraudCheck' changed state from CLOSED to OPEN (failure rate 63.4%)"},
+    {"minutesAgo": 3, "level": "ERROR", "message": "POST /api/payments 502 - FraudCheckClient: Read timed out calling https://fraud-check.internal/v2/score after 5000ms"},
+    {"minutesAgo": 5, "level": "ERROR", "message": "POST /api/payments 502 - FraudCheckClient: Read timed out calling https://fraud-check.internal/v2/score after 5000ms"},
+    {"minutesAgo": 8, "level": "WARN", "message": "FraudCheckClient: slow response 4870ms from https://fraud-check.internal/v2/score"},
+    {"minutesAgo": 11, "level": "WARN", "message": "FraudCheckClient: slow response 3920ms from https://fraud-check.internal/v2/score"},
+    {"minutesAgo": 14, "level": "INFO", "message": "POST /api/payments 200 in 2410ms"},
+    {"minutesAgo": 30, "level": "INFO", "message": "POST /api/payments 200 in 212ms"}
+  ],
+  "metrics": {
+    "error_rate": {"unit": "Percent", "points": [
+      [60, 0.1], [50, 0.1], [40, 0.2], [30, 0.1], [20, 0.4], [15, 2.2], [10, 6.8], [5, 11.0], [0, 10.4]]},
+    "latency_p99": {"unit": "Milliseconds", "points": [
+      [60, 240], [50, 251], [40, 238], [30, 245], [20, 1900], [15, 3950], [10, 5020], [5, 5010], [0, 5030]]},
+    "request_count": {"unit": "Count", "points": [
+      [60, 640], [50, 655], [40, 630], [30, 648], [20, 652], [15, 641], [10, 637], [5, 660], [0, 649]]},
+    "db_connections": {"unit": "Count", "points": [
+      [60, 8], [50, 9], [40, 8], [30, 9], [20, 8], [15, 9], [10, 8], [5, 9], [0, 8]]},
+    "cpu": {"unit": "Percent", "points": [
+      [60, 22], [50, 23], [40, 21], [30, 22], [20, 20], [15, 19], [10, 18], [5, 18], [0, 18]]}
+  }
+}

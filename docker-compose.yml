@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: triage
+      POSTGRES_USER: triage
+      POSTGRES_PASSWORD: triage
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U triage -d triage"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # SQS-compatible queue for local runs (API on http://localhost:9324)
+  elasticmq:
+    image: softwaremill/elasticmq-native:latest
+    ports:
+      - "9324:9324"
+    volumes:
+      - ./infra/elasticmq.conf:/opt/elasticmq.conf:ro
+
+  alert-service:
+    build: ./alert-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/triage
+      DB_USER: triage
+      DB_PASSWORD: triage
+      SQS_ENABLED: "true"
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/incident-events
+      SQS_ENDPOINT: http://elasticmq:9324
+      AWS_REGION: us-east-2
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticmq:
+        condition: service_started
+
+  agent-service:
+    build: ./agent-service
+    environment:
+      ALERT_SERVICE_URL: http://alert-service:8080
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/incident-events
+      SQS_ENDPOINT: http://elasticmq:9324
+      # Real AWS credentials, if set in your shell, are passed through for Bedrock
+      # and CloudWatch. ElasticMQ accepts any credentials, so "local" is fine without them.
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      # fake = scripted model, no credentials. Set to "anthropic" (with
+      # ANTHROPIC_API_KEY) or "bedrock" (with real AWS credentials) for Claude.
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DATA_SOURCE: ${DATA_SOURCE:-local}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - alert-service
+      - elasticmq
+
+volumes:
+  pgdata:
